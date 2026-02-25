@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>College Sports Scoreboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+--bg:#0D1117;
+--card:#161B22;
+--primary:#538ddd;
+--secondary:#A371F7;
+--text:#E6EDF3;
+--border:#30363D;
+}
+*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;}
+body{margin:0;background:radial-gradient(circle at top,var(--card),var(--bg));color:var(--text);}
+.container{max-width:1100px;margin:30px auto;background:var(--card);border-radius:20px;box-shadow:0 0 35px rgba(47,129,247,.25);overflow:hidden;}
+.header{background:linear-gradient(135deg,var(--primary),var(--secondary));padding:22px;text-align:center;font-size:26px;font-weight:bold;position:relative;}
+.more{position:absolute;right:40px;top:22px;background:rgba(255,255,255,.2);padding:6px 16px;border-radius:20px;font-size:13px;cursor:pointer;}
+.more-menu{display:none;position:absolute;right:40px;top:65px;background:var(--card);border:1px solid var(--border);border-radius:14px;width:200px;box-shadow:0 20px 40px rgba(0,0,0,.6);z-index:10;}
+.more-menu button{width:100%;background:none;border:none;color:var(--text);padding:14px;text-align:left;cursor:pointer;}
+.nav{display:flex;background:#0f1623;}
+.nav div{flex:1;padding:15px;text-align:center;cursor:pointer;font-weight:bold;}
+.nav .active{background:var(--primary);color:white;}
+.content{padding:25px}
+.section{display:none}
+.section.active{display:block}
+.admin-btn{display:none;margin-bottom:15px;padding:8px 14px;background:var(--secondary);border:none;border-radius:8px;color:white;cursor:pointer;}
+body.admin .admin-btn{display:inline-block}
+button.small{padding:5px 10px;margin-top:6px;margin-right:5px}
+.card{background:linear-gradient(135deg,#182335,#111c2d);padding:20px;margin:18px 0;border-radius:18px;font-size:16px;line-height:1.6;box-shadow:0 10px 20px rgba(0,0,0,.4);cursor:pointer;}
+.hidden{display:none;}
+table{width:100%;border-collapse:separate;border-spacing:0 16px;margin-top:20px;}
+thead tr{background:linear-gradient(90deg,#162033,#0f1b2e);}
+th,td{padding:14px;text-align:center;}
+td:first-child{text-align:left;padding-left:25px;font-weight:bold;}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header">
+COLLEGE SPORTS SCOREBOARD
+<div class="more" onclick="toggleMore(event)">More ▾</div>
+<div class="more-menu" id="menu">
+<button onclick="adminLogin()">Admin Login</button>
+<button onclick="logout()">Logout</button>
+</div>
+</div>
+<div class="nav">
+<div class="tab active" onclick="showTab('matches',this)">MATCHES</div>
+<div class="tab" onclick="showTab('table',this)">TABLE</div>
+<div class="tab" onclick="showTab('players',this)">BEST PLAYER</div>
+</div>
+<div class="content">
+
+<div id="matches" class="section active">
+<button class="admin-btn" onclick="openMatchForm()">+ Add Match</button>
+<div id="matchList"></div>
+</div>
+
+<div id="table" class="section">
+<button class="admin-btn" onclick="addTeam()">+ Add Team</button>
+<table>
+<thead>
+<tr><th>Team</th><th>TM</th><th>W</th><th>L</th><th>TP</th><th>Edit</th></tr>
+</thead>
+<tbody id="pointsBody"></tbody>
+</table>
+</div>
+
+<div id="players" class="section">
+<button class="admin-btn" onclick="openPlayerForm()">+ Add Player</button>
+<div id="playerList"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+function toggleMore(e){e.stopPropagation();let m=document.getElementById("menu");m.style.display=m.style.display==="block"?"none":"block";}
+window.onclick=function(e){if(!e.target.closest(".more")&&!e.target.closest(".more-menu"))document.getElementById("menu").style.display="none";}
+function showTab(id,el){document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));document.getElementById(id).classList.add("active");el.classList.add("active");}
+function adminLogin(){let pass=prompt("Enter Admin Password");if(!pass)return;let saved=localStorage.getItem("adminPass");if(saved===null){localStorage.setItem("adminPass",pass);alert("Password Created");}else{if(pass!==saved){alert("Wrong Password");return;}}localStorage.setItem("admin","true");document.body.classList.add("admin");alert("Admin Mode ON");}
+function logout(){localStorage.removeItem("admin");document.body.classList.remove("admin");alert("Logged Out");}
+
+window.onload=function(){if(localStorage.getItem("admin")==="true")document.body.classList.add("admin");loadData();}
+
+function openMatchForm(){let game=prompt("Game?"),t1=prompt("Team 1?"),t2=prompt("Team 2?"),date=prompt("Date?"),time=prompt("Time?"),ground=prompt("Ground?");let score=prompt("Score?"),winner=prompt("Winner?"),mom=prompt("MOM?"),history=prompt("Match History?");let matches=JSON.parse(localStorage.getItem("matches")||"[]");matches.push({game,t1,t2,date,time,ground,score,winner,mom,history});localStorage.setItem("matches",JSON.stringify(matches));loadData();}
+
+function loadData(){
+let list=document.getElementById("matchList");list.innerHTML="";(JSON.parse(localStorage.getItem("matches")||"[]")).forEach((m,i)=>{let div=document.createElement("div"); div.className="card"; div.innerHTML=`<div onclick="toggleDetails(${i})"><b>${m.t1} VS ${m.t2}</b><br>Game: ${m.game}<br>Date: ${m.date} | ${m.time}<br>Ground: ${m.ground}</div><div id="details-${i}" class="hidden"><hr>Score: ${m.score}<br>Winner: ${m.winner}<br>MOM: ${m.mom}${localStorage.getItem("admin")==="true"?`<br><button class="small" onclick="editScore(${i})">Edit Score/Winner/MOM</button>`:""}<br>History: ${m.history}</div>`;list.appendChild(div);});
+
+let body=document.getElementById("pointsBody");
+if(!localStorage.getItem("teams")){localStorage.setItem("teams",JSON.stringify([{"name":"CS","tm":5,"w":3,"l":2,"tp":6},{"name":"BCom","tm":5,"w":2,"l":3,"tp":4}]));}
+let teams=JSON.parse(localStorage.getItem("teams"));body.innerHTML="";
+teams.forEach((t,i)=>{body.innerHTML+=`<tr><td>${t.name}</td><td>${t.tm}</td><td>${t.w}</td><td>${t.l}</td><td>${t.tp}</td><td>${localStorage.getItem("admin")==="true"?`<button onclick="editTeam(${i})">Edit</button>`:""}</td></tr>`;});
+
+let players=document.getElementById("playerList");players.innerHTML="";(JSON.parse(localStorage.getItem("players")||"[]")).forEach((p)=>{let div=document.createElement("div"); div.className="card"; div.innerHTML=`<b>${p.name}</b> - ${p.dept}<br>Game: ${p.game}<br>Score: ${p.score}`;players.appendChild(div);});
+}
+
+function toggleDetails(i){let el=document.getElementById("details-"+i);el.classList.toggle("hidden");}
+function editScore(i){let matches=JSON.parse(localStorage.getItem("matches"));matches[i].score=prompt("Edit Score",matches[i].score);matches[i].winner=prompt("Edit Winner",matches[i].winner);matches[i].mom=prompt("Edit MOM",matches[i].mom);localStorage.setItem("matches",JSON.stringify(matches));loadData();}
+function openPlayerForm(){let name=prompt("Player Name?"),dept=prompt("Department?"),score=prompt("Score?"),game=prompt("Game?");let players=JSON.parse(localStorage.getItem("players")||"[]");players.push({name,dept,score,game});localStorage.setItem("players",JSON.stringify(players));loadData();}
+function addTeam(){let name=prompt("Team Name?"),tm=prompt("Played?"),w=prompt("Win?"),l=prompt("Lose?"),tp=prompt("Points?");let teams=JSON.parse(localStorage.getItem("teams")||"[]");teams.push({name,tm,w,l,tp});localStorage.setItem("teams",JSON.stringify(teams));loadData();}
+function editTeam(i){let teams=JSON.parse(localStorage.getItem("teams"));teams[i].tm=prompt("Played",teams[i].tm);teams[i].w=prompt("Win",teams[i].w);teams[i].l=prompt("Lose",teams[i].l);teams[i].tp=prompt("Points",teams[i].tp);localStorage.setItem("teams",JSON.stringify(teams));loadData();}
+</script>
+</body>
+</html>
